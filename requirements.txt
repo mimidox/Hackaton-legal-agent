@@ -1,0 +1,12 @@
+# requirements.txt
+#
+# Esta demo es 100% frontend (React + Vite) — no requiere backend en Python
+# para funcionar. Este archivo se deja preparado para cuando se conecte
+# el backend real descrito en el pitch (Azure Container Apps / API),
+# por eso el entorno virtual se documenta igual en el README.
+#
+# Si en el futuro agregas un backend local en Python, agrega aquí
+# sus dependencias, por ejemplo:
+#
+# fastapi==0.115.0
+# uvicorn==0.30.6
