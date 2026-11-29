@@ -6,36 +6,51 @@ justicia accesible en Bolivia. Este entregable implementa el loop completo de
 y estado vacío) usando **React + Vite**, sin backend ni frameworks externos
 de UI.
 
-> 🧪 Es una demo estática: todos los datos de abogados están hardcodeados en
-> `frontend/src/data/lawyers.js`. No hay llamadas a ningún servidor.
+> 🧪 Es una demo sin backend: los perfiles de abogados están hardcodeados en
+> `frontend/src/data/lawyers.js`. El mapa usa OpenStreetMap y consulta lugares
+> legales cercanos mediante Overpass API, sin clave de acceso.
 
 ---
 
-## 1. Requisitos
+## Funciones implementadas
+
+Funciones principales de la demo:
+- Perfiles de abogados con precios públicos, verificación estatal, calificación y tags multilingües/accesibilidad
+- IA Lulu con selector de idioma (español, quechua, aymara, inglés), cita normativa, botón para consulta por voz (próximamente)
+- Mapa interactivo con OpenStreetMap, búsqueda de tribunales, notarías, abogados y defensorías, y ubicación opcional
+- Directorio de abogados con reserva de citas y pago simulado; las citas confirmadas se guardan en el navegador
+- Inclusión social: accesibilidad para usuarios rurales/periurbanos, soporte multilingüe, tags como online/presencial
+
+El mapa usa las teselas de OpenStreetMap y Overpass API para consultar datos
+comunitarios. Estos servicios gratuitos están sujetos a sus políticas y límites
+de uso; la ubicación del dispositivo solo se solicita cuando se pulsa “Mi ubicación”.
+
+---
+
+## 1. Requisitos y inicio rápido
 
 - **Node.js** 18 o superior + npm (para el frontend en React).
-- **Python** 3.10+ (opcional, solo si vas a preparar el entorno virtual para
-  el backend futuro descrito en el pitch — ver sección 3).
+- **Python** 3.10+ (si vas a preparar el entorno virtual para backend).
 
----
-
-## 2. Levantar el frontend (React + Vite)
+### Iniciar entorno virtual (Python venv)
 
 ```powershell
-# 1. Entrar a la carpeta del frontend
+cd C:\Users\xnoah\Documents\repos\Hackaton-legal-agent
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### Levantar el frontend (React + Vite)
+
+```powershell
 cd frontend
-
-# 2. Instalar dependencias
 npm install
-
-# 3. Levantar el servidor de desarrollo
 npm run dev
 ```
 
 Esto abre el servidor en **http://localhost:5173**. Para verlo como app
-móvil, abre las DevTools del navegador y activa el modo responsive
-(ancho ≤ 380px), o entra desde el celular usando la IP de tu máquina que
-Vite imprime en consola (`--host` ya está habilitado en `vite.config.js`).
+móvil, abre las DevTools del navegador y activa el modo responsive (≤ 380px) o entra desde el celular usando la IP local (Vite imprime la IP en consola).
 
 ### Build de producción
 
@@ -47,30 +62,28 @@ npm run preview    # sirve el build de producción localmente
 
 ---
 
-## 3. Entorno virtual de Python (PowerShell)
+## 3. Empaquetar e instalar como app Android (PWA o APK)
 
-Este demo **no necesita Python para funcionar** (es 100% frontend), pero se
-deja el entorno preparado para cuando se conecte el backend real (Azure
-Container Apps / API descrita en el pitch), y para mantener la misma
-convención en todos los proyectos del equipo.
+### Opción 1: Progressive Web App (PWA)
+- El frontend se puede instalar directamente en Android como "app" usando Chrome/Edge:
+  1. Levanta el frontend (`npm run dev` o `npm run build`/`npm run preview`)
+  2. Navega al sitio desde tu Android
+  3. Usa la opción “Agregar a la pantalla de inicio”
+  4. El icono quedará como app móvil, en pantalla completa
+- Para funcionalidad extra (push, offline, splash), revisa [Vite PWA Plugin](https://vite-pwa-org.netlify.app/).
 
-```powershell
-# 1. Crear el entorno virtual en la raíz del proyecto
-python -m venv venv
-
-# 2. Activar el entorno virtual
-.\venv\Scripts\Activate.ps1
-
-# Si PowerShell bloquea la ejecución de scripts, corre esto una sola vez
-# (como administrador) y vuelve a intentar activar el entorno:
-# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-
-# 3. Instalar dependencias (actualmente vacío, ver requirements.txt)
-pip install -r requirements.txt
-
-# 4. Para salir del entorno virtual
-deactivate
-```
+### Opción 2: Paquete APK nativo (Capacitor/Cordova)
+- Si quieres una APK nativa para tienda/play store:
+  - Instala [Capacitor](https://capacitorjs.com/) en el frontend:
+    ```bash
+    npm install @capacitor/core @capacitor/cli
+    npx cap init
+    npx cap add android
+    npx cap copy android
+    npx cap open android
+    ```
+  - Abre Android Studio, compila y firma tu APK
+  - Puedes usar Cordova, Expo o Flutter WebView si prefieres otros wrappers
 
 ---
 

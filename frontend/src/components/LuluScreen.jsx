@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import luluIcon from '../assets/lulu-icon.png'
 
 const quickPrompts = [
@@ -18,14 +18,25 @@ const demoAnswers = {
 
 const citation = 'art. 5 · ley n.º 348 · ley integral para garantizar a las mujeres una vida libre de violencia'
 
+const languages = ['español', 'quechua', 'aymara', 'inglés'];
+
 export default function LuluScreen() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [showSource, setShowSource] = useState(false)
+  const [language, setLanguage] = useState('español')
+  const chatRef = useRef(null)
+
+  useEffect(() => {
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight
+    }
+  }, [messages, showSource])
 
   function send(text) {
     const question = text.trim()
     if (!question) return
+    // Aquí podrías añadir lógica multilingüe y voz
     const answer =
       demoAnswers[question] ||
       'gracias por tu consulta. en la versión completa, lulu analiza tu caso con ia y cita la norma exacta que lo respalda.'
@@ -36,13 +47,33 @@ export default function LuluScreen() {
 
   return (
     <div className="lulu-screen">
+      <div className="lulu-controls">
+        {languages.map((lang) => (
+          <button
+            key={lang}
+            className={`lulu-lang-btn${lang === language ? ' lulu-lang-active' : ''}`}
+            type="button"
+            aria-pressed={lang === language}
+            onClick={() => setLanguage(lang)}
+          >
+            {lang}
+          </button>
+        ))}
+        <button
+          className="lulu-voice-btn"
+          type="button"
+          disabled
+          title="Proximamente podrás consultar por voz"
+        >
+          🎤 consulta por voz
+        </button>
+      </div>
       {messages.length === 0 ? (
         <div className="lulu-landing">
           <img className="lulu-avatar-img" src={luluIcon} alt="lulu" />
           <h2 className="lulu-title">hola, soy lulu</h2>
           <p className="lulu-subtitle">
-            tu asistente legal con respaldo normativo. cito la ley, el artículo y te muestro la
-            fuente para que la verifiques tú mismo.
+            tu asistente legal con respaldo normativo. Puedes preguntar en español, quechua, aymara o inglés. Muy pronto: consulta por voz.
           </p>
           <div className="lulu-prompts">
             {quickPrompts.map((p) => (
@@ -53,7 +84,7 @@ export default function LuluScreen() {
           </div>
         </div>
       ) : (
-        <div className="lulu-chat">
+        <div className="lulu-chat" ref={chatRef} role="log" aria-live="polite">
           {messages.map((m, i) => (
             <div key={i} className={`lulu-bubble lulu-bubble-${m.role}`}>
               {m.role === 'lulu' && (

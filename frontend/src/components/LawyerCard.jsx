@@ -20,7 +20,14 @@ const LawyerCard = forwardRef(function LawyerCard(
       {...(isActive ? handlers : {})}
     >
       <div className="card-top" style={{ background: lawyer.gradient }}>
-        <span className="badge-verified">✓ verificado</span>
+        {lawyer.verifiedPublicRegistry && (
+          <span
+            className="badge-verified"
+            title="Verificación estatal: abogado validado contra el Registro Público del Ministerio de Justicia de Bolivia (D.S. N° 100)"
+          >
+            <span role="img" aria-label="verificación estatal">✅</span> verificación estatal
+          </span>
+        )}
         <img className="card-avatar-img" src={photo} alt={lawyer.name} />
       </div>
 

@@ -444,6 +444,49 @@ body {
   transform: scale(0.96);
 }
 
+@media (max-width: 430px) {
+  .phone {
+    padding: 12px 6px 8px;
+  }
+  .lulu-screen {
+    min-height: 0;
+    padding: 4px 0 0 0;
+  }
+  .lulu-landing {
+    padding: 0 4px;
+  }
+  .lulu-chat {
+    max-width: 100%;
+    padding: 2px 0 8px;
+    gap: 7px;
+  }
+  .lulu-bubble {
+    font-size: 12px;
+    padding: 7px 10px;
+    max-width: 98%;
+  }
+  .lulu-input-bar {
+    gap: 4px;
+    margin-top: 7px;
+  }
+  .lulu-input {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .lulu-send {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+  .lulu-lang-btn {
+    padding: 5px 10px !important;
+    font-size: 11.5px;
+  }
+  .lulu-lang-active {
+    font-weight: 700;
+  }
+}
+
 @media (max-width: 380px) {
   .phone {
     padding: 16px 12px 10px;
@@ -457,6 +500,12 @@ body {
   gap: 12px;
   height: 100%;
   min-height: 440px;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .map-filters {
@@ -489,6 +538,22 @@ body {
   background: linear-gradient(90deg, var(--pink), var(--blue));
 }
 
+.map-location-button {
+  align-self: flex-start;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-location-button:hover {
+  border-color: var(--blue);
+}
+
 .map-canvas {
   position: relative;
   flex: 1;
@@ -496,64 +561,95 @@ body {
   overflow: hidden;
   background: var(--card-bg);
   box-shadow: var(--shadow-card);
-  min-height: 300px;
+  height: 52vh;
+  min-height: 320px;
+  max-height: 500px;
 }
 
-.map-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--border-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
-  background-size: 34px 34px;
-  opacity: 0.9;
+.legal-map {
+  width: 100%;
+  height: 100%;
+  z-index: 0;
 }
 
-.map-you {
-  position: absolute;
-  top: 50%;
-  left: 42%;
-  transform: translate(-50%, -50%);
+.legal-map .leaflet-control-attribution {
+  font-size: 9px;
 }
 
-.map-you-dot {
+.legal-map-pin-wrap,
+.legal-map-user-wrap {
+  border: 0;
+  background: transparent;
+}
+
+.legal-map-pin {
   display: block;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 4px;
   background: var(--blue);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 25%, transparent);
-  animation: pulse-you 1.8s ease-in-out infinite;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  font-size: 17px;
+  line-height: 34px;
+  text-align: center;
+  transform: rotate(-45deg);
 }
 
-@keyframes pulse-you {
-  0%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 25%, transparent); }
-  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--blue) 12%, transparent); }
-}
-
-.map-pin {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  border: none;
-  background: var(--card-bg);
-  width: 36px;
-  height: 36px;
-  border-radius: 50% 50% 50% 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.map-pin:hover {
-  transform: translate(-50%, -100%) scale(1.12);
-}
-
-.map-pin-active {
+.legal-map-pin-active {
   background: linear-gradient(135deg, var(--pink), var(--blue));
+  transform: rotate(-45deg) scale(1.15);
+}
+
+.legal-map-user-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--cyan) 28%, transparent);
+}
+
+.map-status {
+  position: absolute;
+  z-index: 500;
+  top: 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-card);
+  font-size: 11px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.map-message {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.map-message-error {
+  color: var(--pink);
+}
+
+.map-retry {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .map-result {
@@ -588,6 +684,19 @@ body {
   color: var(--text-secondary);
 }
 
+.map-directions,
+.map-directions-hint {
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.map-directions {
+  white-space: nowrap;
+}
+
 .map-result-close {
   border: none;
   background: none;
@@ -609,11 +718,45 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 440px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lulu-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lulu-lang-btn,
+.lulu-voice-btn {
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lulu-lang-active {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 25%, var(--card-bg));
+  color: var(--text-primary);
+}
+
+.lulu-voice-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .lulu-landing {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -621,6 +764,7 @@ body {
   text-align: center;
   gap: 8px;
   padding: 0 12px;
+  overflow-y: auto;
 }
 
 .lulu-avatar {
@@ -677,10 +821,14 @@ body {
 
 .lulu-chat {
   flex: 1;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px 2px 12px;
 }
 
@@ -705,6 +853,15 @@ body {
   color: var(--text-primary);
   border-bottom-left-radius: 4px;
   box-shadow: var(--shadow-card);
+}
+
+.lulu-bubble-avatar {
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
 }
 
 .lulu-source-btn {
@@ -733,12 +890,14 @@ body {
 
 .lulu-input-bar {
   display: flex;
+  flex: none;
   gap: 8px;
   margin-top: 10px;
 }
 
 .lulu-input {
   flex: 1;
+  min-width: 0;
   border: 1px solid var(--border-soft);
   background: var(--card-bg);
   color: var(--text-primary);
@@ -769,6 +928,407 @@ body {
 }
 
 /* ---------- Perfil ---------- */
+.lawyers-screen,
+.appointment-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+
+.lawyers-heading h2,
+.appointment-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+}
+
+.lawyers-heading p,
+.appointment-heading p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.lawyers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lawyer-list-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.lawyer-list-avatar,
+.lawyer-profile-avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.lawyer-list-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 24px;
+}
+
+.lawyer-list-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lawyer-list-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lawyer-list-name-row h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lawyer-list-name-row > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #e8f6e9;
+  color: #267c36;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lawyer-list-info > p {
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.lawyer-list-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-profile-button,
+.appointment-primary-button {
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-profile-button {
+  margin-top: 9px;
+  padding: 7px 12px;
+}
+
+.lawyer-profile-button:hover,
+.appointment-primary-button:hover {
+  filter: brightness(1.05);
+}
+
+.lawyer-back-button {
+  align-self: flex-start;
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-profile-card,
+.appointment-summary,
+.appointment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.lawyer-profile-card {
+  align-items: center;
+  text-align: center;
+}
+
+.lawyer-profile-avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 38px;
+}
+
+.lawyer-verified {
+  color: #267c36;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-profile-card h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: 'Sora', sans-serif;
+  font-size: 17px;
+}
+
+.lawyer-profile-specialty {
+  margin: -4px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.lawyer-profile-stats {
+  display: flex;
+  width: 100%;
+  justify-content: space-around;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.lawyer-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.appointment-form h3,
+.appointment-summary-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.appointment-form > p {
+  margin: -6px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.appointment-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.appointment-form input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.appointment-step {
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.appointment-summary strong,
+.appointment-summary span {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.appointment-summary > span {
+  color: var(--text-secondary);
+}
+
+.appointment-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 10px;
+}
+
+.appointment-total strong {
+  color: var(--pink);
+  font-size: 16px;
+}
+
+.payment-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.payment-methods legend {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.payment-method {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.payment-method-active {
+  border-color: var(--blue);
+}
+
+.payment-method input {
+  accent-color: var(--blue);
+}
+
+.payment-method-icon {
+  font-size: 18px;
+}
+
+.appointment-error {
+  margin: 0;
+  color: var(--pink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.appointment-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: auto 0;
+  text-align: center;
+}
+
+.appointment-success-icon {
+  display: flex;
+  width: 54px;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--turq) 18%, var(--card-bg));
+  color: var(--blue);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.appointment-success h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+}
+
+.appointment-success > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.appointment-success .appointment-summary {
+  width: 100%;
+  align-items: center;
+}
+
+.profile-appointments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-appointments .profile-section-title {
+  margin: 0;
+}
+
+.profile-appointments-empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.profile-appointments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-appointment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+
+.profile-appointment-card strong {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.profile-appointment-card span {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .profile-screen {
   display: flex;
   flex-direction: column;
@@ -787,15 +1347,15 @@ body {
 }
 
 .profile-avatar {
-  width: 68px;
-  height: 68px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: 22px;
   background: linear-gradient(135deg, var(--pink), var(--gold));
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .profile-name {

@@ -1,6 +1,7 @@
 export const lawyers = [
   {
     id: 1,
+    verifiedPublicRegistry: true,
     name: 'dra. maría quispe',
     specialty: 'derecho familiar · violencia doméstica',
     price: 'bs. 300/sesión',
@@ -12,6 +13,7 @@ export const lawyers = [
   },
   {
     id: 2,
+    verifiedPublicRegistry: true,
     name: 'dr. javier condori',
     specialty: 'derecho penal · defensa criminal',
     price: 'bs. 450/sesión',
@@ -23,6 +25,7 @@ export const lawyers = [
   },
   {
     id: 3,
+    verifiedPublicRegistry: true,
     name: 'dra. valeria fernández',
     specialty: 'derecho laboral · despidos injustificados',
     price: 'bs. 250/sesión',
@@ -34,6 +37,7 @@ export const lawyers = [
   },
   {
     id: 4,
+    verifiedPublicRegistry: true,
     name: 'dr. ramiro flores',
     specialty: 'derecho civil · contratos y propiedad',
     price: 'bs. 350/sesión',
@@ -45,6 +49,7 @@ export const lawyers = [
   },
   {
     id: 5,
+    verifiedPublicRegistry: true,
     name: 'dra. cecilia mamani',
     specialty: 'derecho de familia · pensiones alimenticias',
     price: 'bs. 280/sesión',
