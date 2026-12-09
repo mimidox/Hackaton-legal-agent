@@ -1,17 +1,15 @@
 import { forwardRef } from 'react'
-import ppl1 from '../assets/ppl_photos/ppl1.jpg'
-import ppl2 from '../assets/ppl_photos/ppl2.jpg'
-import ppl3 from '../assets/ppl_photos/ppl3.jpg'
-
-// Fotos disponibles. Si tienes más abogados que fotos, se repiten en ciclo.
-const photos = [ppl1, ppl2, ppl3]
+import Avatar from './Avatar.jsx'
+import VerifiedBadge from './VerifiedBadge.jsx'
+import { lawyerSpecialty, lawyerTags } from '../data/lawyers.js'
+import { useI18n } from '../i18n.jsx'
+import { formatBs } from '../utils/format.js'
 
 const LawyerCard = forwardRef(function LawyerCard(
   { lawyer, isActive, style, overlays, handlers },
   ref
 ) {
-  const photo = photos[(lawyer.id - 1) % photos.length]
-
+  const { t, locale } = useI18n()
   return (
     <div
       ref={ref}
@@ -20,41 +18,37 @@ const LawyerCard = forwardRef(function LawyerCard(
       {...(isActive ? handlers : {})}
     >
       <div className="card-top" style={{ background: lawyer.gradient }}>
-        {lawyer.verifiedPublicRegistry && (
-          <span
-            className="badge-verified"
-            title="Verificación estatal: abogado validado contra el Registro Público del Ministerio de Justicia de Bolivia (D.S. N° 100)"
-          >
-            <span role="img" aria-label="verificación estatal">✅</span> verificación estatal
-          </span>
-        )}
-        <img className="card-avatar-img" src={photo} alt={lawyer.name} />
+        {lawyer.matricula && <VerifiedBadge />}
+        {lawyer.isNew && <span className="tag-new card-new">{t('card.new')}</span>}
+        <Avatar lawyer={lawyer} size={104} className="card-avatar-img" />
       </div>
 
       <div className="card-body">
         <h2 className="card-name">{lawyer.name}</h2>
-        <p className="card-specialty">{lawyer.specialty}</p>
+        <p className="card-specialty">{lawyerSpecialty(lawyer, t)}</p>
 
         <div className="card-meta">
-          <span className="card-price">{lawyer.price}</span>
-          <span className="card-rating">⭐ {lawyer.rating} · {lawyer.cases}</span>
+          <span className="card-price">{t('card.perSession', { price: formatBs(lawyer.priceAmount, locale) })}</span>
+          <span className="card-rating">
+            {lawyer.rating > 0 ? t('card.rating', { rating: lawyer.rating, cases: lawyer.casesCount }) : t('card.newProfile')}
+          </span>
         </div>
 
         <div className="card-tags">
-          {lawyer.tags.map((tag) => (
-            <span className="tag" key={tag}>{tag}</span>
+          {lawyerTags(lawyer).map((tag) => (
+            <span className="tag" key={tag}>{t(tag)}</span>
           ))}
         </div>
       </div>
 
       <div className="overlay overlay-match" style={{ opacity: overlays?.match ?? 0 }}>
-        ✓ MATCH
+        {t('card.overlay.match')}
       </div>
       <div className="overlay overlay-pass" style={{ opacity: overlays?.pass ?? 0 }}>
-        ✗ PASAR
+        {t('card.overlay.pass')}
       </div>
       <div className="overlay overlay-super" style={{ opacity: overlays?.superLike ?? 0 }}>
-        ⭐ SUPER
+        {t('card.overlay.super')}
       </div>
     </div>
   )

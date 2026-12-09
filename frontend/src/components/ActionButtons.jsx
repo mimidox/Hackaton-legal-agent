@@ -1,11 +1,14 @@
+import { useI18n } from '../i18n.jsx'
+
 export default function ActionButtons({ onPass, onSuperLike, onLike, disabled }) {
+  const { t } = useI18n()
   return (
     <div className="action-buttons">
       <button
         className="action-btn action-nope"
         onClick={onPass}
         disabled={disabled}
-        aria-label="pasar"
+        aria-label={t('actions.pass')}
       >
         ✗
       </button>
@@ -13,7 +16,7 @@ export default function ActionButtons({ onPass, onSuperLike, onLike, disabled })
         className="action-btn action-super"
         onClick={onSuperLike}
         disabled={disabled}
-        aria-label="super like"
+        aria-label={t('actions.super')}
       >
         ⭐
       </button>
@@ -21,7 +24,7 @@ export default function ActionButtons({ onPass, onSuperLike, onLike, disabled })
         className="action-btn action-like"
         onClick={onLike}
         disabled={disabled}
-        aria-label="me interesa"
+        aria-label={t('actions.like')}
       >
         ♥
       </button>

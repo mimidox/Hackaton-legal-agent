@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "node e2e/app.e2e.mjs",
+    "i18n:check": "node scripts/check-translations.mjs",
+    "i18n:export": "node scripts/export-translations.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
