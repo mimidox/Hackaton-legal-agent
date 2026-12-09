@@ -21,6 +21,7 @@ import { deleteChatHistory } from './data/chatHistory.js'
 import { deleteUserPortal } from './data/userPortal.js'
 import { readUsage, recordUsage } from './data/usage.js'
 import { toLocalDateString } from './utils/format.js'
+import DemoWorkspace from './components/DemoWorkspace.jsx'
 
 // Claves de src/locales para el título y subtítulo de cada pantalla.
 const screenCopy = {
@@ -329,35 +330,42 @@ export default function App({ firstVisit = false }) {
             />
           )}
           {activeNav === 'mapa' && <MapView />}
-          {activeNav === 'perfil' && (
-            <ProfileScreen
-            key={currentUser?.id}
-              lawyers={lawyers}
-              registeredLawyers={registeredLawyers}
-              favoriteIds={favoriteIds}
-              matches={matches}
-              luluQuestions={luluQuestions}
-              appointments={roleAppointments}
-              appointmentsError={savedAppointments.error}
-              user={currentUser}
-              role={currentUser?.role}
-              usage={{ ...usage, matches: usage.matches }}
-              logoutError={authError}
-              onOpenLawyer={handleOpenLawyer}
-              onOpenDirectory={() => handleNavChange('abogados')}
-              onRemoveFavorite={removeFavorite}
-              onRegisteredChange={handleRegisteredChange}
-              onGoToExplore={() => handleNavChange('explorar')}
-              onClearAllData={handleClearAllData}
-              onLogout={handleLogout}
-              onCancelAppointment={handleCancelAppointment}
-              onRescheduleAppointment={handleRescheduleAppointment}
-              onRequestRefund={handleRequestRefund}
-              onCompleteAppointment={handleCompleteAppointment}
-              onDeleteAccount={handleDeleteAccount}
-              onProfileChange={setCurrentUser}
-              onRestoreBackup={handleRestoreBackup}
-            />
+          {activeNav === 'perfil' && currentUser && !showLogin && !showWelcome && (
+            <>
+              <ProfileScreen
+                key={currentUser.id}
+                lawyers={lawyers}
+                registeredLawyers={registeredLawyers}
+                favoriteIds={favoriteIds}
+                matches={matches}
+                luluQuestions={luluQuestions}
+                appointments={roleAppointments}
+                appointmentsError={savedAppointments.error}
+                user={currentUser}
+                role={currentUser.role}
+                usage={{ ...usage, matches: usage.matches }}
+                logoutError={authError}
+                onOpenLawyer={handleOpenLawyer}
+                onOpenDirectory={() => handleNavChange('abogados')}
+                onRemoveFavorite={removeFavorite}
+                onRegisteredChange={handleRegisteredChange}
+                onGoToExplore={() => handleNavChange('explorar')}
+                onClearAllData={handleClearAllData}
+                onLogout={handleLogout}
+                onCancelAppointment={handleCancelAppointment}
+                onRescheduleAppointment={handleRescheduleAppointment}
+                onRequestRefund={handleRequestRefund}
+                onCompleteAppointment={handleCompleteAppointment}
+                onDeleteAccount={handleDeleteAccount}
+                onProfileChange={setCurrentUser}
+                onRestoreBackup={handleRestoreBackup}
+              />
+              <DemoWorkspace
+                key={currentUser.id}
+                user={currentUser}
+                appointments={roleAppointments}
+              />
+            </>
           )}
         </main>
 
@@ -370,8 +378,11 @@ export default function App({ firstVisit = false }) {
           />
         )}
 
-        <BottomNav active={activeNav} onChange={handleNavChange} role={currentUser?.role} />
-
+        <BottomNav
+          active={activeNav}
+          onChange={handleNavChange}
+          role={currentUser?.role}
+        />
         {showWelcome && (
           <WelcomeScreen onDone={() => {
             setShowWelcome(false)
