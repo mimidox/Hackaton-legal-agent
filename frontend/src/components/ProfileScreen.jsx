@@ -5,6 +5,8 @@ import { formatAppointmentDate, formatBs } from '../utils/format.js'
 import Avatar from './Avatar.jsx'
 import InfoScreen from './InfoScreen.jsx'
 import LawyerPanel from './LawyerPanel.jsx'
+import AdminDashboard from './AdminDashboard.jsx'
+import UserPortal from './UserPortal.jsx'
 
 function average(values) {
   if (values.length === 0) return null
@@ -28,11 +30,24 @@ export default function ProfileScreen({
   luluQuestions = 0,
   appointments = [],
   appointmentsError = '',
+  user,
+  role = 'common',
+  usage = { questions: 0, matches: 0 },
+  logoutError = '',
   onOpenLawyer,
+  onOpenDirectory,
   onRemoveFavorite,
   onRegisteredChange,
   onGoToExplore,
   onClearAllData,
+  onLogout,
+  onCancelAppointment,
+  onRescheduleAppointment,
+  onRequestRefund,
+  onCompleteAppointment,
+  onDeleteAccount,
+  onProfileChange,
+  onRestoreBackup,
 }) {
   const { t, tv, locale } = useI18n()
   const [view, setView] = useState('main')
@@ -162,10 +177,51 @@ export default function ProfileScreen({
     )
   }
 
+  if (role === 'admin') {
+    return (
+      <AdminDashboard
+        user={user}
+        usage={{ ...usage, matches }}
+        appointments={appointments}
+        lawyers={lawyers}
+        registeredLawyers={registeredLawyers}
+        onRegisteredChange={onRegisteredChange}
+        onCancelAppointment={onCancelAppointment}
+        onRestoreBackup={onRestoreBackup}
+        onLogout={onLogout}
+        logoutError={logoutError}
+      />
+    )
+  }
+
+  if (role === 'common') {
+    return (
+      <UserPortal
+        user={user}
+        lawyers={lawyers}
+        favoriteIds={favoriteIds}
+        appointments={appointments}
+        appointmentsError={appointmentsError}
+        onRemoveFavorite={onRemoveFavorite}
+        onOpenLawyer={onOpenLawyer}
+        onOpenDirectory={onOpenDirectory}
+        onLogout={onLogout}
+        onProfileChange={onProfileChange}
+        onCancelAppointment={onCancelAppointment}
+        onRescheduleAppointment={onRescheduleAppointment}
+        onRequestRefund={onRequestRefund}
+        onCompleteAppointment={onCompleteAppointment}
+        onDeleteAccount={onDeleteAccount}
+        logoutError={logoutError}
+      />
+    )
+  }
+
   const menu = [
     { key: 'citas', count: appointments.length },
-    { key: 'guardados', count: favorites.length },
-    { key: 'panel' },
+    ...(role === 'professional'
+      ? [{ key: 'panel' }]
+      : [{ key: 'guardados', count: favorites.length }]),
     { key: 'privacidad' },
     { key: 'ayuda' },
   ]
@@ -173,10 +229,21 @@ export default function ProfileScreen({
   return (
     <div className="profile-screen">
       <div className="profile-header">
-        <div className="profile-avatar">🙂</div>
-        <p className="profile-name">{t('profile.userName')}</p>
-        <p className="profile-email">{t('profile.userNote')}</p>
+        <div className="profile-avatar">{role === 'professional' ? '⚖️' : '🙂'}</div>
+        <p className="profile-name">{user?.name || t('profile.userName')}</p>
+        <p className="profile-email">{user?.email || t('profile.userNote')}</p>
       </div>
+      {logoutError && <p className="auth-error" role="alert">{logoutError}</p>}
+
+      {role === 'professional' && (
+        <section className="professional-home">
+          <div>
+            <strong>{t('professional.agendaTitle')}</strong>
+            <span>{t('professional.agendaCount', { count: appointments.length })}</span>
+          </div>
+          <button type="button" onClick={() => setView('citas')}>{t('professional.openAgenda')}</button>
+        </section>
+      )}
 
       <div className="profile-stats">
         {stats.map((stat) => (
@@ -208,6 +275,7 @@ export default function ProfileScreen({
       </div>
 
       <p className="profile-demo-note">{t('profile.demoNote')}</p>
+      <button className="auth-switch profile-logout" type="button" onClick={onLogout}>{t('auth.logout')}</button>
     </div>
   )
 }

@@ -13,7 +13,7 @@ por completo en el navegador, sin backend.
 
 | # | Función | Estado | Cómo se cumple en el MVP |
 |---|---------|--------|--------------------------|
-| 1 | Acceso (web/PWA y selección de idioma) | **real** | App web instalable (PWA con manifest y service worker). Al abrirla por primera vez se elige el idioma: español, quechua, aymara o inglés. |
+| 1 | Acceso (web/PWA, idioma y sesión) | **simulado** | Al abrir por primera vez se elige idioma y luego se inicia sesión. Hay cuentas de prueba para administración, persona común y profesional; los perfiles y la sesión se guardan localmente. |
 | 2 | Recepción de consultas por texto o voz | **real** | Campo de texto y dictado por voz con la Web Speech API (Chrome). Lulu también lee sus respuestas en voz alta. |
 | 3 | Procesamiento con IA (Lulu + RAG) | **real** (búsqueda local) | `lulu/engine.js` busca en la base normativa y arma la respuesta. El modo con modelo de IA es opcional (`VITE_LULU_API_URL`) y no viene incluido. |
 | 4 | Validación normativa (citas verificables) | **real** | Cada respuesta muestra sus citas (norma, artículo, resumen y enlace a lexivox). Si no hay una norma en la base, Lulu lo dice y no cita nada. |
@@ -21,7 +21,9 @@ por completo en el navegador, sin backend.
 | 6 | Gestión de perfiles y tarifas | **real** (en el dispositivo) | Panel "soy abogado/a": verificar, cargar perfil y tarifa, publicar y despublicar. Se guarda en `localStorage`. |
 | 7 | Vinculación con abogados | **real** | Explorar (deslizar), filtros por especialidad, precio, idioma y primera consulta gratis, favoritos, y el salto desde Lulu ("ver abogados de laboral"). |
 | 8 | Contratación y pagos (con comisión) | **simulado** | Agenda de cita y pago de prueba (QR falso o tarjeta de prueba). El desglose de la comisión del 7 % sí se calcula y se guarda en la cita. |
-| 9 | Seguridad y mantenimiento | **real** | El chat con Lulu no se guarda. La pantalla de privacidad explica qué se guarda y permite borrarlo todo. Hay ayuda y preguntas frecuentes. El contacto de soporte es de demo. |
+| 9 | Seguridad y mantenimiento | **real** | La persona común puede consultar, recuperar y borrar el historial local de Lulu. La pantalla de privacidad explica qué se guarda y permite borrarlo todo. Hay ayuda y preguntas frecuentes. El contacto de soporte es de demo. |
+| 10 | Panel administrativo | **simulado** | Dashboard, gestión local de usuarios y roles, contenido, reportes CSV, seguridad, auditoría, notificaciones, monitoreo, configuración, respaldos y soporte. |
+| 11 | Portal de persona común | **simulado** | Perfil, casos, documentos locales, citas y pagos de demo, directorio/comparador, favoritos, mensajes, recordatorios, biblioteca jurídica, reseñas, Lulu Pro, soporte y accesibilidad. |
 
 ---
 
@@ -37,6 +39,31 @@ Se abre en **http://localhost:5173**. Para verla como app móvil, activa el modo
 herramientas del navegador o entra desde el celular con la IP local que muestra Vite.
 
 > El dictado por voz necesita Chrome (o Edge). En otros navegadores el micrófono aparece desactivado.
+
+### Cuentas de prueba
+
+Después de elegir el idioma, inicia sesión con una de estas cuentas (contraseña para todas: `Admin123`):
+
+| Rol | Correo |
+|-----|--------|
+| Administración | `admin@ama-llulla.demo` |
+| Persona común | `usuario@ama-llulla.demo` |
+| Profesional | `abogado@ama-llulla.demo` |
+
+También se pueden crear cuentas locales desde la pantalla de acceso. No hay servidor de autenticación:
+las cuentas y sesión son solo para la demostración y quedan en el navegador. El profesional demo entra directamente a su agenda, con calendario mensual, horarios y checklist
+persistente, más un dashboard de ingresos mensuales y devoluciones simuladas. No ve la búsqueda ni las
+tarjetas de abogados, pero conserva acceso a Lulu (con preguntas sugeridas para profesionales) y al mapa.
+El panel de administración tiene doce módulos: dashboard, usuarios, roles, contenido y negocio,
+reportes, seguridad, auditoría, notificaciones, monitoreo, configuración, respaldos y soporte. Sus
+datos también son locales y simulados; los roles personalizados no aplican permisos en el servidor.
+MFA, sesiones multidispositivo, API, base de datos, IP, correo y monitoreo externo no son reales.
+Los respaldos locales exportan citas, perfiles publicados y configuración administrativa; no contienen
+contraseñas ni sesiones.
+La persona común dispone de un portal personal para dar seguimiento a sus casos, gestionar citas,
+consultar pagos y usar las funciones adicionales del MVP. Los documentos se quedan sin cifrar en el
+navegador; la mensajería, el compartir archivos, los reembolsos, las reseñas, las notificaciones y Lulu
+Pro son simulaciones locales. No uses documentos legales ni información personal real.
 
 ## Cómo compilarlo
 
@@ -92,7 +119,7 @@ Hackaton-legal-agent/
     │   └── icons/              # íconos 192, 512 y apple-touch-icon
     └── src/
         ├── main.jsx            # I18nProvider, detección de primera visita y registro del sw
-        ├── App.jsx             # estado global: abogados, favoritos, citas, navegación
+        ├── App.jsx             # estado global: sesión, roles, citas, navegación y uso
         ├── i18n.jsx            # textos en es, qu, ay y en + LanguageSwitcher
         ├── index.css           # variables de tema (claro/oscuro) y estilos
         ├── assets/lulu-icon.png
@@ -105,6 +132,12 @@ Hackaton-legal-agent/
         │   ├── lawyerStore.js    # abogados publicados desde el panel (localStorage)
         │   ├── sraRegistry.js    # registro de abogados SIMULADO
         │   ├── appointments.js   # citas guardadas (localStorage)
+        │   ├── appointmentChecklist.js # checklist local de la agenda profesional
+        │   ├── auth.js           # cuentas demo y sesión local
+        │   ├── chatHistory.js    # historial local por persona común
+        │   ├── usage.js          # métricas locales del dashboard admin
+        │   ├── adminStore.js     # auditoría, roles, alertas y datos administrativos demo
+        │   ├── userPortal.js     # casos, documentos y preferencias locales por cuenta
         │   ├── favorites.js      # abogados guardados (localStorage)
         │   └── mapPlaces.js      # lugares legales cercanos (Overpass API)
         ├── utils/format.js       # fechas, Bs., comisión (COMMISSION_RATE = 0.07), iniciales
@@ -114,17 +147,22 @@ Hackaton-legal-agent/
             ├── LawyersScreen.jsx   # filtros, perfil del abogado, cita y pago simulado
             ├── FakeQR.jsx          # QR falso de prueba
             ├── LawyerPanel.jsx     # verificación, perfil y tarifa, publicar
-            ├── LuluScreen.jsx      # chat con citas, voz y privacidad
-            ├── ProfileScreen.jsx   # estadísticas, citas, guardados, idioma
+            ├── AuthScreen.jsx      # inicio de sesión y creación de cuentas demo
+            ├── LuluScreen.jsx      # chat con citas, voz e historial local
+            ├── ProfileScreen.jsx   # perfil y conexión al panel administrativo
+            ├── AdminDashboard.jsx  # doce módulos de administración local
+            ├── AdminDashboard.css # estilos responsivos del panel admin
+            ├── UserPortal.jsx      # módulos personales de la persona común
+            ├── UserPortal.css      # estilos responsivos del portal personal
             ├── InfoScreen.jsx      # privacidad y seguridad, ayuda y soporte
             └── MapView.jsx         # mapa de tribunales, notarías y abogados
 ```
 
 ### Datos que se guardan en el dispositivo
 
-Todo usa claves `ama-llulla-*` en `localStorage`: citas, favoritos, idioma y abogados publicados en la
-demo. Las conversaciones con Lulu **no** se guardan. Desde Perfil → privacidad y seguridad se puede
-borrar todo.
+Todo usa claves `ama-llulla-*` en `localStorage`: cuentas y sesión de demostración, chats, citas,
+favoritos, idioma, métricas de uso, abogados publicados y estado administrativo. Desde Perfil → privacidad y seguridad se
+puede borrar todo. No uses contraseñas reales en esta demo local.
 
 El mapa usa las teselas de OpenStreetMap y la API de Overpass. Son servicios gratuitos con sus propias
 políticas y límites de uso. La ubicación solo se pide al tocar "mi ubicación".

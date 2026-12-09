@@ -141,6 +141,12 @@ async function go(url) {
   await sleep(400)
 }
 const nav = (label) => ev(`__t.click('.nav-item', '${label}')`).then(() => sleep(350))
+async function loginAs(email, password = 'Admin123') {
+  await ev(`__t.set('input[type=email]', ${JSON.stringify(email)})`)
+  await ev(`__t.set('input[type=password]', ${JSON.stringify(password)})`)
+  await ev(`__t.click('.auth-form button')`)
+  await sleep(250)
+}
 
 // ---------- 1. bienvenida e idiomas ----------
 await go(APP_URL)
@@ -150,6 +156,9 @@ check('bienvenida aparece la primera vez', await ev(`!!document.querySelector('.
 await shot('01-bienvenida')
 await ev(`__t.click('.welcome-lang', 'quechua')`)
 await sleep(300)
+check('elegir idioma muestra el inicio de sesión', await ev(`!!document.querySelector('.auth-overlay')`))
+await loginAs('usuario@ama-llulla.demo')
+check('la cuenta de persona común inicia sesión', !(await ev(`!!document.querySelector('.auth-overlay')`)))
 const navQu = await ev(`__t.text('.nav-label').join(', ')`)
 check('quechua cambia la navegación', navQu.includes('maskay'), navQu)
 await nav('perfilniy')
@@ -201,7 +210,16 @@ await sleep(200)
 const card = await ev(`(() => { const c = document.querySelector('.lulu-source-card'); const a = c.querySelector('a'); return { text: c.innerText.slice(0, 60), href: a.href, target: a.target } })()`)
 check('Art. 115 abre la tarjeta con enlace a la norma', card.href.includes('lexivox.org') && card.target === '_blank', `${card.href}`)
 await shot('02-lulu')
-check('aviso de privacidad visible', (await ev(`document.querySelector('.lulu-privacy').innerText`)).includes('no se guardan'))
+check('aviso de privacidad visible', (await ev(`document.querySelector('.lulu-privacy').innerText`)).includes('se guardan en este dispositivo'))
+await ev(`__t.click('.lulu-history-toggle')`)
+await sleep(150)
+check('el historial local permite borrar una conversación', (await ev(`__t.all('.lulu-history-item').length`)) === 1)
+await ev(`__t.click('.lulu-history-delete')`)
+await sleep(150)
+check('borrar del historial elimina el chat guardado', (await ev(`JSON.parse(localStorage.getItem('ama-llulla-chat-history-demo-common')).length`)) === 0)
+await ev(`__t.click('.lulu-history-toggle')`)
+await sleep(150)
+await ask('me llegó un citatorio')
 const mic = await ev(`(() => { const b = document.querySelector('.lulu-mic'); return { disabled: b.disabled, title: b.parentElement.title } })()`)
 check('micrófono con dictado o tooltip de aviso', mic.disabled ? mic.title.includes('usa chrome') : true, JSON.stringify(mic))
 
@@ -260,6 +278,32 @@ await sleep(300)
 check('confirmar guarda la cita', (await ev(`document.body.innerText`)).includes('¡tu cita está guardada!'))
 const stored = await ev(`JSON.parse(localStorage.getItem('ama-llulla-appointments'))[0]`)
 check('la cita guarda commission y lawyerReceives', stored.commission === 21 && stored.lawyerReceives === 279, JSON.stringify({ c: stored.commission, r: stored.lawyerReceives }))
+
+// ---------- 4b. roles y creación de cuenta ----------
+await nav('perfil')
+await ev(`__t.click('.profile-logout')`)
+await loginAs('admin@ama-llulla.demo')
+check('el administrador ve el dashboard de uso y dinero', await ev(`!!document.querySelector('.admin-dashboard') && document.querySelector('.admin-money').innerText.includes('Bs. 300')`))
+await ev(`__t.click('.profile-logout')`)
+await loginAs('abogado@ama-llulla.demo')
+check('el profesional ve su calendario y la cita programada', await ev(`!!document.querySelector('.professional-calendar') && !!document.querySelector('.professional-appointment-card')`))
+check('la cita profesional incluye horario y checklist', await ev(`document.querySelector('.professional-appointment-top').innerText.includes('10:00') && !!document.querySelector('.professional-checklist-item input[type=checkbox]')`))
+await nav('perfil')
+await ev(`__t.click('.profile-logout')`)
+await ev(`__t.click('.auth-switch')`)
+await ev(`__t.set('input[autocomplete=name]', 'Cuenta creada')`)
+await ev(`__t.set('input[type=email]', 'cuenta@ama-llulla.demo')`)
+await ev(`__t.set('input[type=password]', 'Prueba123')`)
+await ev(`__t.set('select', 'common')`)
+await ev(`__t.click('.auth-form button')`)
+await sleep(250)
+await nav('perfil')
+check('una cuenta nueva se crea y entra con su rol', (await ev(`document.querySelector('.profile-name').innerText`)) === 'Cuenta creada')
+await ev(`__t.click('.profile-logout')`)
+await loginAs('cuenta@ama-llulla.demo', 'Prueba123')
+check('la cuenta creada puede volver a iniciar sesión', !(await ev(`!!document.querySelector('.auth-overlay')`)))
+await ev(`__t.click('.profile-logout')`)
+await loginAs('usuario@ama-llulla.demo')
 
 // ---------- 5. panel del abogado ----------
 async function openPanel() {
@@ -337,19 +381,21 @@ check('el mapa carga', await ev(`!!document.querySelector('.leaflet-container')`
 await shot('16-oscuro-mapa')
 await ev(`__t.click('.theme-toggle')`)
 
-// ---------- 8. privacidad: chat no guardado y borrar datos ----------
+// ---------- 8. privacidad: historial local y borrar datos ----------
 await nav('perfil')
 await ev(`__t.click('.profile-menu-item', 'privacidad')`)
 await sleep(200)
 const keysBefore = await ev(`Object.keys(localStorage).filter((k) => k.startsWith('ama-llulla-'))`)
-check('ninguna clave guarda el chat de lulu', !keysBefore.some((k) => /lulu|chat|conversa/.test(k)), keysBefore.join(', '))
+check('el historial local de chat tiene una clave independiente', keysBefore.includes('ama-llulla-chat-history-demo-common'), keysBefore.join(', '))
 await ev(`__t.click('.info-danger-button')`)
 await ev(`__t.click('.info-danger-button', 'sí, borrar')`)
 await sleep(300)
 const keysAfter = await ev(`Object.keys(localStorage).filter((k) => k.startsWith('ama-llulla-'))`)
 check('"borrar todos mis datos" limpia ama-llulla-*', keysAfter.length === 0, `antes: ${keysBefore.length}, después: ${keysAfter.length}`)
+await loginAs('usuario@ama-llulla.demo')
 
 // ---------- 9. ayuda ----------
+await nav('perfil')
 await ev(`__t.click('.lawyer-back-button')`)
 await sleep(200)
 await ev(`__t.click('.profile-menu-item', 'ayuda')`)
@@ -453,7 +499,7 @@ async function tourLanguage(language) {
   }
 
   // datos limpios, con el idioma ya elegido para que no aparezca la bienvenida
-  await ev(`localStorage.clear(); localStorage.setItem('ama-llulla-language', 'es')`)
+  await ev(`localStorage.clear(); localStorage.setItem('ama-llulla-language', 'es'); localStorage.setItem('ama-llulla-session', JSON.stringify({ id: 'demo-common', name: 'Usuario demo', email: 'usuario@ama-llulla.demo', role: 'common' }))`)
   await go(APP_URL)
   await navTo('perfil')
   await ev(`__t.click('.lang-btn', '${dictionaries.es[`lang.option.${language}`]}')`)

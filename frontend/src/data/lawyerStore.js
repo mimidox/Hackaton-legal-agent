@@ -29,6 +29,7 @@ function migrateLawyer(lawyer) {
     ...rest,
     languages: lawyer.languages.map((lang) => legacyLanguages[lang] ?? lang),
     modality: legacyModalities[lawyer.modality] ?? lawyer.modality,
+    availabilityDays: Array.isArray(lawyer.availabilityDays) ? lawyer.availabilityDays : [1, 2, 3, 4, 5],
   }
 }
 
@@ -50,6 +51,7 @@ export function saveRegisteredLawyer(data, current) {
     rating: 0,
     casesCount: 0,
     gradient: gradients[id % gradients.length],
+    availabilityDays: [1, 2, 3, 4, 5],
     ...existing,
     ...data,
     id,
@@ -64,4 +66,13 @@ export function removeRegisteredLawyer(id, current) {
   const next = current.filter((l) => l.id !== id)
   window.localStorage.setItem(storageKey, JSON.stringify(next))
   return next
+}
+
+export function replaceRegisteredLawyers(lawyers) {
+  if (!Array.isArray(lawyers) || !lawyers.every(isLawyer)) {
+    throw new Error('invalid lawyer backup')
+  }
+  const normalized = lawyers.map(migrateLawyer)
+  window.localStorage.setItem(storageKey, JSON.stringify(normalized))
+  return normalized
 }

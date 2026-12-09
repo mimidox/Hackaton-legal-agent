@@ -16,6 +16,7 @@ const storedItems = [
   { icon: '♥', label: 'info.stored.2' },
   { icon: '🌐', label: 'info.stored.3' },
   { icon: '⚖️', label: 'info.stored.4' },
+  { icon: '💬', label: 'info.stored.5' },
 ]
 
 const notStoredItems = [

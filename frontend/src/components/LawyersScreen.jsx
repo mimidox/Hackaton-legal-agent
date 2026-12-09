@@ -51,6 +51,7 @@ function currentLocalTime() {
 
 export default function LawyersScreen({
   lawyers,
+  appointments = [],
   onSaveAppointment,
   initialArea = null,
   initialLawyerId = null,
@@ -62,6 +63,7 @@ export default function LawyersScreen({
   const [maxPrice, setMaxPrice] = useState(PRICE_MAX)
   const [language, setLanguage] = useState('')
   const [onlyFirstFree, setOnlyFirstFree] = useState(false)
+  const [availability, setAvailability] = useState('all')
   const [selectedLawyer, setSelectedLawyer] = useState(initialLawyer)
   const [recheck, setRecheck] = useState({ status: 'idle' })
   const [appointmentDate, setAppointmentDate] = useState(() => {
@@ -82,17 +84,21 @@ export default function LawyersScreen({
           (!area || l.specialtyKeys.includes(area)) &&
           (maxPrice >= PRICE_MAX || l.priceAmount <= maxPrice) &&
           (!language || l.languages.includes(language)) &&
-          (!onlyFirstFree || l.firstFree),
+          (!onlyFirstFree || l.firstFree) &&
+          (availability === 'all' || (l.availabilityDays ?? [1, 2, 3, 4, 5]).some((day) => (
+            availability === 'weekdays' ? day >= 1 && day <= 5 : day === 0 || day === 6
+          ))),
       ),
-    [lawyers, area, maxPrice, language, onlyFirstFree],
+    [lawyers, area, maxPrice, language, onlyFirstFree, availability],
   )
-  const hasFilters = Boolean(area || language || onlyFirstFree || maxPrice < PRICE_MAX)
+  const hasFilters = Boolean(area || language || onlyFirstFree || maxPrice < PRICE_MAX || availability !== 'all')
 
   function clearFilters() {
     setArea(null)
     setMaxPrice(PRICE_MAX)
     setLanguage('')
     setOnlyFirstFree(false)
+    setAvailability('all')
   }
 
   function openLawyer(lawyer) {
@@ -133,6 +139,21 @@ export default function LawyersScreen({
       return
     }
 
+    const weekday = new Date(`${appointmentDate}T12:00:00`).getDay()
+    if (!(selectedLawyer.availabilityDays ?? [1, 2, 3, 4, 5]).includes(weekday)) {
+      setError(t('appointment.error.unavailableDay'))
+      return
+    }
+    if (appointments.some((appointment) => (
+      appointment.lawyerId === selectedLawyer.id
+      && appointment.appointmentDate === appointmentDate
+      && appointment.appointmentTime === appointmentTime
+      && appointment.status !== 'cancelada'
+    ))) {
+      setError(t('appointment.error.slotTaken'))
+      return
+    }
+
     const confirmationCode = `AL-${Date.now().toString(36).toUpperCase()}`
     const { commission, lawyerReceives } = splitPayment(price)
     setPendingAppointment({
@@ -159,6 +180,7 @@ export default function LawyersScreen({
       ...pendingAppointment,
       paymentMethod,
       status: 'confirmada',
+      paidAt: new Date().toISOString(),
     }
 
     try {
@@ -243,6 +265,16 @@ export default function LawyersScreen({
               />
               {t('tag.firstFree')}
             </label>
+            <select
+              className="filter-select"
+              value={availability}
+              onChange={(event) => setAvailability(event.target.value)}
+              aria-label={t('lawyers.filter.availability')}
+            >
+              <option value="all">{t('lawyers.filter.anyAvailability')}</option>
+              <option value="weekdays">{t('lawyers.filter.weekdayAvailability')}</option>
+              <option value="weekends">{t('lawyers.filter.weekendAvailability')}</option>
+            </select>
           </div>
 
           <div className="filter-summary">
@@ -453,6 +485,11 @@ export default function LawyersScreen({
           <span>{t('lawyerProfile.cases', { count: selectedLawyer.casesCount })}</span>
           <span>{t(`modality.${selectedLawyer.modality}`)}</span>
         </div>
+        <p className="lawyer-profile-availability">
+          {t('lawyerProfile.availability')}: {(selectedLawyer.availabilityDays ?? [1, 2, 3, 4, 5])
+            .map((day) => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 7 + day)))
+            .join(', ')}
+        </p>
         {selectedLawyer.description && (
           <p className="lawyer-profile-description">{selectedLawyer.description}</p>
         )}

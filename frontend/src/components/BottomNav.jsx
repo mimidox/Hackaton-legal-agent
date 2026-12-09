@@ -8,11 +8,14 @@ const items = [
   { key: 'perfil', icon: '👤' },
 ]
 
-export default function BottomNav({ active, onChange }) {
+export default function BottomNav({ active, onChange, role }) {
   const { t } = useI18n()
+  const visibleItems = role === 'professional'
+    ? items.filter((item) => ['abogados', 'lulu', 'mapa', 'perfil'].includes(item.key))
+    : items
   return (
     <nav className="bottom-nav">
-      {items.map((item) => (
+      {visibleItems.map((item) => (
         <button
           key={item.key}
           className={`nav-item${active === item.key ? ' nav-active' : ''}`}

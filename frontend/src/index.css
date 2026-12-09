@@ -43,12 +43,33 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-secondary, #6b6f85) 28%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(120, 125, 150, 0.24);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 125, 150, 0.42);
 }
 
 html, body {
+  height: 100%;
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 body {
@@ -57,27 +78,30 @@ body {
 }
 
 #root {
-  min-height: 100vh;
+  width: 100%;
+  height: 100%;
 }
 
 .app-shell {
-  min-height: 100vh;
+  width: 100%;
+  height: 100%;
   display: flex;
   justify-content: center;
   background: var(--bg);
   transition: background 0.3s ease;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .phone {
   width: 100%;
   max-width: 380px;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 20px 16px 12px;
   position: relative;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* ---------- Header ---------- */
@@ -152,7 +176,11 @@ body {
   position: relative;
   flex: 1;
   margin-top: 16px;
-  min-height: 440px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .card-stack {
@@ -367,8 +395,12 @@ body {
 .bottom-nav {
   display: flex;
   justify-content: space-around;
-  padding-top: 10px;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 5;
+  padding: 10px 0 calc(6px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-soft);
+  background: var(--bg);
 }
 
 .nav-item {
@@ -456,7 +488,7 @@ body {
 
 @media (max-width: 430px) {
   .phone {
-    padding: 12px 6px 8px;
+    padding: 12px 6px 0;
   }
   .lulu-screen {
     min-height: 0;
@@ -520,13 +552,14 @@ body {
 
 .map-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+  min-width: 0;
 }
 
 .map-filter {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
   border: 1px solid var(--border-soft);
   background: var(--card-bg);
   color: var(--text-secondary);
@@ -1419,6 +1452,13 @@ body {
   gap: 6px;
   color: var(--text-primary);
   font-size: 11px;
+}
+
+.lawyer-profile-availability {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: center;
 }
 
 .lawyer-profile-tags {
@@ -2548,6 +2588,541 @@ body {
   background: var(--card-bg);
   box-shadow: var(--shadow-card);
   text-align: center;
+}
+
+.auth-card {
+  max-height: 92vh;
+  overflow-y: auto;
+  gap: 12px;
+}
+
+.auth-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--blue) 12%, var(--card-bg));
+  font-size: 24px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-form input,
+.auth-form select {
+  width: 100%;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.auth-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12px;
+  text-align: left;
+}
+
+.auth-demo-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.auth-demo-credentials strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.auth-switch,
+.lulu-history-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-logout {
+  align-self: center;
+  padding: 8px 12px;
+}
+
+.lulu-history-toggle {
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.lulu-history-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+}
+
+.lulu-history-heading,
+.lulu-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lulu-history-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.lulu-history-item {
+  border-bottom: 1px solid var(--border-soft);
+  padding: 9px 0;
+}
+
+.lulu-history-open,
+.lulu-history-delete {
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.lulu-history-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+
+.lulu-history-open strong {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.lulu-history-open small,
+.lulu-history-empty {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.lulu-history-delete {
+  padding: 7px;
+}
+
+.professional-home,
+.admin-money {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.professional-appointments-screen {
+  height: 100%;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+
+.professional-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.professional-calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-primary);
+  text-transform: capitalize;
+}
+
+.professional-calendar-heading button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.professional-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.professional-calendar-weekday {
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.professional-calendar-day {
+  position: relative;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.professional-calendar-day:disabled {
+  cursor: default;
+}
+
+.professional-calendar-day-outside {
+  visibility: hidden;
+}
+
+.professional-calendar-day-today {
+  border-color: var(--blue);
+}
+
+.professional-calendar-day-selected {
+  background: var(--blue);
+  color: #fff;
+}
+
+.professional-calendar-count {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  font-size: 8px;
+}
+
+.professional-agenda-date,
+.professional-checklist-title {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.professional-agenda-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.professional-agenda-filter h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.professional-agenda-filter button {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.professional-appointment-top,
+.professional-checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.professional-checklist-item {
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.professional-checklist-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+
+.professional-appointment-done {
+  border-color: var(--verified-border);
+  background: var(--verified-bg);
+}
+
+.professional-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.professional-dashboard-heading h2,
+.professional-chart-card h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.professional-dashboard-heading p,
+.professional-chart-card > p {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.professional-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.professional-dashboard-stats article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.professional-dashboard-stats strong {
+  color: var(--blue);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.professional-dashboard-stats span {
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.professional-chart-card {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.professional-revenue-chart {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.professional-chart-week {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.professional-chart-amount {
+  min-height: 18px;
+  color: var(--text-secondary);
+  font-size: 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.professional-chart-column {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.professional-chart-column::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--border-soft);
+  content: '';
+}
+
+.professional-chart-bar {
+  position: absolute;
+  right: 22%;
+  bottom: 50%;
+  left: 22%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--turq), var(--blue));
+}
+
+.professional-chart-bar-negative {
+  top: 50%;
+  bottom: auto;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, var(--pink), #c63a54);
+}
+
+.professional-chart-label {
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.professional-refund-line,
+.professional-cancelled-status {
+  color: #b42318 !important;
+  font-weight: 700;
+}
+
+.professional-cancel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.professional-cancel span {
+  width: 100%;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.professional-cancel button {
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 6px 9px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.professional-cancel button:first-of-type {
+  border-color: #b42318;
+  color: #b42318;
+}
+
+.professional-home > div,
+.admin-money > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.professional-home span,
+.admin-money p {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.professional-home button {
+  align-self: flex-start;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--blue);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-dashboard {
+  gap: 12px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.admin-stats article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.admin-stats strong {
+  color: var(--blue);
+  font-size: 19px;
+}
+
+.admin-stats span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.admin-money h2 {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.admin-money p {
+  margin: 0;
 }
 
 .welcome-icon {

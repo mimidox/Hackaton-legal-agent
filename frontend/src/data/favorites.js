@@ -1,9 +1,22 @@
 // Abogados guardados (♥ y ⭐ en explorar). Se guardan solo en este dispositivo.
-const storageKey = 'ama-llulla-favorites'
+const legacyStorageKey = 'ama-llulla-favorites'
 
-export function readFavorites() {
+function storageKey(userId) {
+  return userId ? `${legacyStorageKey}-${encodeURIComponent(userId)}` : legacyStorageKey
+}
+
+export function readFavorites(userId) {
   try {
-    const stored = window.localStorage.getItem(storageKey)
+    const key = storageKey(userId)
+    const stored = window.localStorage.getItem(key)
+    if (!stored && userId) {
+      const legacy = window.localStorage.getItem(legacyStorageKey)
+      if (legacy) {
+        window.localStorage.setItem(key, legacy)
+        window.localStorage.removeItem(legacyStorageKey)
+        return readFavorites(userId)
+      }
+    }
     const parsed = stored ? JSON.parse(stored) : []
     return Array.isArray(parsed) ? parsed.filter(Number.isInteger) : []
   } catch {
@@ -11,11 +24,17 @@ export function readFavorites() {
   }
 }
 
-export function writeFavorites(ids) {
+export function writeFavorites(ids, userId) {
+  if (!userId) return
   try {
-    if (ids.length === 0) window.localStorage.removeItem(storageKey)
-    else window.localStorage.setItem(storageKey, JSON.stringify(ids))
+    const key = storageKey(userId)
+    if (ids.length === 0) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, JSON.stringify(ids))
   } catch {
     // almacenamiento no disponible: los favoritos solo duran esta sesión
   }
+}
+
+export function deleteFavorites(userId) {
+  window.localStorage.removeItem(storageKey(userId))
 }
