@@ -82,7 +82,6 @@ VITE_LULU_API_URL=https://tu-servicio/lulu
 ```
 Hackaton-legal-agent/
 ├── README.md
-├── INSTRUCCIONES_MVP.md        # plan de trabajo del MVP por fases
 └── frontend/
     ├── index.html              # enlaza el manifest y los íconos
     ├── package.json
