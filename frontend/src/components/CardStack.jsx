@@ -9,11 +9,14 @@ const CardStack = forwardRef(function CardStack({ deck, onSwipe }, ref) {
   const [exit, setExit] = useState(null) // { direction: 'left' | 'right' | 'up' }
   const cardRef = useRef(null)
   const startRef = useRef({ x: 0, y: 0 })
+  // Bloqueo síncrono mientras dura la animación de salida: evita que un
+  // doble clic rápido dispare dos swipes (y cuente dos matches).
+  const exitLockRef = useRef(false)
 
   const activeId = deck[0]?.id
 
   function handlePointerDown(e) {
-    if (exit) return
+    if (exit || exitLockRef.current) return
     startRef.current = { x: e.clientX, y: e.clientY }
     setDrag({ dx: 0, dy: 0, dragging: true })
     cardRef.current?.setPointerCapture?.(e.pointerId)
@@ -30,7 +33,9 @@ const CardStack = forwardRef(function CardStack({ deck, onSwipe }, ref) {
     if (!drag.dragging) return
     cardRef.current?.releasePointerCapture?.(e.pointerId)
 
-    if (drag.dx > SWIPE_THRESHOLD) {
+    if (drag.dy < -SWIPE_THRESHOLD && Math.abs(drag.dy) > Math.abs(drag.dx)) {
+      triggerExit('up')
+    } else if (drag.dx > SWIPE_THRESHOLD) {
       triggerExit('right')
     } else if (drag.dx < -SWIPE_THRESHOLD) {
       triggerExit('left')
@@ -40,20 +45,23 @@ const CardStack = forwardRef(function CardStack({ deck, onSwipe }, ref) {
   }
 
   function triggerExit(direction) {
+    if (exitLockRef.current || activeId === undefined) return
+    exitLockRef.current = true
     setDrag((d) => ({ ...d, dragging: false }))
     setExit({ direction })
     const swipedId = activeId
     window.setTimeout(() => {
       setExit(null)
       setDrag({ dx: 0, dy: 0, dragging: false })
+      exitLockRef.current = false
       onSwipe?.(swipedId, direction)
     }, 320)
   }
 
   useImperativeHandle(ref, () => ({
-    swipeLeft: () => !exit && triggerExit('left'),
-    swipeRight: () => !exit && triggerExit('right'),
-    swipeUp: () => !exit && triggerExit('up'),
+    swipeLeft: () => triggerExit('left'),
+    swipeRight: () => triggerExit('right'),
+    swipeUp: () => triggerExit('up'),
   }))
 
   function getTransform(position) {

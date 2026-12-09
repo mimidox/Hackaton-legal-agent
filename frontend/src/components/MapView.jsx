@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
-import { findNearbyLegalPlaces, mapCenter, mapFilters } from '../data/mapPlaces.js'
+import { findNearbyLegalPlaces, getFallbackPlaces, mapCenter, mapFilters, placeTypeKeys } from '../data/mapPlaces.js'
+import { useI18n } from '../i18n.jsx'
 import 'leaflet/dist/leaflet.css'
 
 const placeIcons = {
@@ -38,27 +39,35 @@ function MapCenter({ center }) {
   return null
 }
 
-function getDistanceLabel(distance) {
+// Si Overpass no responde en este tiempo se muestran los lugares guardados.
+const OVERPASS_TIMEOUT_MS = 10000
+
+function getDistanceLabel(distance, locale) {
   if (distance < 1) return `${Math.round(distance * 1000)} m`
-  return `${distance.toFixed(1)} km`
+  return `${distance.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`
 }
 
 export default function MapView() {
+  const { t, locale } = useI18n()
+  // Nombre del lugar; si OpenStreetMap no tiene nombre, el tipo traducido.
+  const placeName = (place) => place.name || t(placeTypeKeys[place.type])
   const [filter, setFilter] = useState('todos')
   const [selected, setSelected] = useState(null)
   const [center, setCenter] = useState(mapCenter)
   const [userLocation, setUserLocation] = useState(null)
   const [places, setPlaces] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [usingFallback, setUsingFallback] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
+    let cancelled = false
+    const timer = window.setTimeout(() => controller.abort(), OVERPASS_TIMEOUT_MS)
 
     async function loadPlaces() {
       setLoading(true)
-      setError('')
+      setUsingFallback(false)
       setPlaces([])
 
       try {
@@ -67,18 +76,25 @@ export default function MapView() {
           center[1],
           controller.signal,
         )
-        setPlaces(nearbyPlaces)
-      } catch (loadError) {
-        if (loadError.name !== 'AbortError') {
-          setError(`No se pudieron cargar los lugares: ${loadError.message}`)
+        if (!cancelled) setPlaces(nearbyPlaces)
+      } catch {
+        // Error de red, respuesta con error o más de 10 s: lista guardada.
+        if (!cancelled) {
+          setPlaces(getFallbackPlaces(center[0], center[1]))
+          setUsingFallback(true)
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        window.clearTimeout(timer)
+        if (!cancelled) setLoading(false)
       }
     }
 
     loadPlaces()
-    return () => controller.abort()
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      controller.abort()
+    }
   }, [center])
 
   const visiblePlaces = useMemo(
@@ -90,7 +106,7 @@ export default function MapView() {
     setLocationMessage('')
 
     if (!navigator.geolocation) {
-      setLocationMessage('Tu navegador no permite obtener la ubicación.')
+      setLocationMessage(t('map.error.noGeo'))
       return
     }
 
@@ -102,7 +118,7 @@ export default function MapView() {
         setSelected(null)
       },
       (locationError) => {
-        setLocationMessage(`No se pudo obtener tu ubicación: ${locationError.message}`)
+        setLocationMessage(t('map.error.location', { message: locationError.message }))
       },
       { enableHighAccuracy: true, timeout: 10000 },
     )
@@ -116,7 +132,7 @@ export default function MapView() {
   return (
     <div className="map-screen">
       <div className="map-toolbar">
-        <div className="map-filters" aria-label="Filtrar lugares">
+        <div className="map-filters" aria-label={t('map.filtersAria')}>
           {mapFilters.map((item) => (
             <button
               key={item.key}
@@ -125,12 +141,12 @@ export default function MapView() {
               onClick={() => setFilter(item.key)}
               aria-pressed={filter === item.key}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
         <button className="map-location-button" type="button" onClick={useMyLocation}>
-          ◎ Mi ubicación
+          {t('map.myLocation')}
         </button>
       </div>
 
@@ -149,7 +165,7 @@ export default function MapView() {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {userLocation && (
-            <Marker position={userLocation} icon={userIcon} title="Tu ubicación" />
+            <Marker position={userLocation} icon={userIcon} title={t('map.youAreHere')} />
           )}
           {visiblePlaces.map((place) => (
             <Marker
@@ -162,28 +178,28 @@ export default function MapView() {
               eventHandlers={{ click: () => setSelected(place) }}
             >
               <Popup>
-                <strong>{place.name}</strong>
+                <strong>{placeName(place)}</strong>
                 <br />
-                {place.label} · {getDistanceLabel(place.distance)}
+                {t(placeTypeKeys[place.type])} · {getDistanceLabel(place.distance, locale)}
               </Popup>
             </Marker>
           ))}
         </MapContainer>
-        {loading && <div className="map-status">Buscando lugares cercanos…</div>}
-        {!loading && !error && visiblePlaces.length === 0 && (
-          <div className="map-status">No encontramos lugares de este tipo en la zona.</div>
+        {loading && <div className="map-status">{t('map.loading')}</div>}
+        {!loading && visiblePlaces.length === 0 && (
+          <div className="map-status">{t('map.noneOfType')}</div>
         )}
       </div>
 
-      {error && (
-        <p className="map-message map-message-error" role="alert">
-          {error}{' '}
+      {usingFallback && (
+        <p className="map-message map-notice" role="status">
+          {t('map.fallbackNotice')}{' '}
           <button
             className="map-retry"
             type="button"
             onClick={() => setCenter((current) => [...current])}
           >
-            Reintentar
+            {t('map.retry')}
           </button>
         </p>
       )}
@@ -193,33 +209,51 @@ export default function MapView() {
           <>
             <div className="map-result-icon">{placeIcons[selected.type]}</div>
             <div className="map-result-info">
-              <p className="map-result-name">{selected.name}</p>
+              <p className="map-result-name">{placeName(selected)}</p>
               <p className="map-result-distance">
-                {selected.label} · {getDistanceLabel(selected.distance)}
+                {t(placeTypeKeys[selected.type])} · {getDistanceLabel(selected.distance, locale)}
               </p>
             </div>
             {directionsUrl ? (
               <a className="map-directions" href={directionsUrl} target="_blank" rel="noreferrer">
-                Cómo llegar
+                {t('map.directions')}
               </a>
             ) : (
-              <span className="map-directions-hint">Usa mi ubicación para ruta</span>
+              <span className="map-directions-hint">{t('map.directionsHint')}</span>
             )}
             <button
               className="map-result-close"
               type="button"
               onClick={() => setSelected(null)}
-              aria-label="Cerrar lugar seleccionado"
+              aria-label={t('map.closeSelected')}
             >
               ✗
             </button>
           </>
         ) : (
           <p className="map-result-hint">
-            {loading ? 'Cargando lugares legales…' : `${visiblePlaces.length} lugares legales en el mapa`}
+            {loading ? t('map.loadingHint') : t('map.count', { count: visiblePlaces.length })}
           </p>
         )}
       </div>
+
+      {usingFallback && visiblePlaces.length > 0 && (
+        <ul className="map-fallback-list" aria-label={t('map.savedList')}>
+          {visiblePlaces.map((place) => (
+            <li key={`${place.osmType}-${place.id}`}>
+              <button type="button" onClick={() => setSelected(place)}>
+                <span className="map-fallback-icon" aria-hidden="true">{placeIcons[place.type]}</span>
+                <span className="map-fallback-text">
+                  <span className="map-fallback-name">{placeName(place)}</span>
+                  <span className="map-fallback-meta">
+                    {t(placeTypeKeys[place.type])} · {getDistanceLabel(place.distance, locale)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

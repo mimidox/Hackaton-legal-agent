@@ -1,12 +1,15 @@
+import { useI18n } from '../i18n.jsx'
+
 const items = [
-  { key: 'explorar', icon: '🔍', label: 'explorar' },
-  { key: 'abogados', icon: '⚖️', label: 'abogados' },
-  { key: 'lulu', icon: '💬', label: 'lulu' },
-  { key: 'mapa', icon: '📍', label: 'mapa' },
-  { key: 'perfil', icon: '👤', label: 'perfil' },
+  { key: 'explorar', icon: '🔍' },
+  { key: 'abogados', icon: '⚖️' },
+  { key: 'lulu', icon: '💬' },
+  { key: 'mapa', icon: '📍' },
+  { key: 'perfil', icon: '👤' },
 ]
 
 export default function BottomNav({ active, onChange }) {
+  const { t } = useI18n()
   return (
     <nav className="bottom-nav">
       {items.map((item) => (
@@ -16,7 +19,7 @@ export default function BottomNav({ active, onChange }) {
           onClick={() => onChange(item.key)}
         >
           <span className="nav-icon">{item.icon}</span>
-          <span className="nav-label">{item.label}</span>
+          <span className="nav-label">{t(`nav.${item.key}`)}</span>
         </button>
       ))}
     </nav>

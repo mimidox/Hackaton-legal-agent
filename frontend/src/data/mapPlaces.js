@@ -1,18 +1,20 @@
 export const mapCenter = [-16.5, -68.15]
 
+// Las etiquetas visibles son claves de traducción (src/locales).
 export const mapFilters = [
-  { key: 'todos', label: 'todos' },
-  { key: 'tribunal', label: 'tribunales' },
-  { key: 'abogado', label: 'abogados' },
-  { key: 'notaría', label: 'notarías' },
-  { key: 'defensoría', label: 'defensoría' },
+  { key: 'todos', label: 'map.filter.todos' },
+  { key: 'tribunal', label: 'map.filter.tribunal' },
+  { key: 'abogado', label: 'map.filter.abogado' },
+  { key: 'notaría', label: 'map.filter.notaria' },
+  { key: 'defensoría', label: 'map.filter.defensoria' },
 ]
 
-const placeLabels = {
-  tribunal: 'Tribunal',
-  abogado: 'Abogado/a',
-  notaría: 'Notaría',
-  defensoría: 'Defensoría',
+// Clave de traducción del tipo de lugar (singular).
+export const placeTypeKeys = {
+  tribunal: 'map.type.tribunal',
+  abogado: 'map.type.abogado',
+  notaría: 'map.type.notaria',
+  defensoría: 'map.type.defensoria',
 }
 
 function getPlaceType(tags) {
@@ -40,6 +42,33 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
     * Math.sin(longitudeDelta / 2) ** 2
 
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
+}
+
+// Lista de respaldo para cuando Overpass falla o tarda demasiado.
+// Cada lugar existe en OpenStreetMap con ese nombre y esas coordenadas
+// (consultado el 8 de diciembre de 2026; el id permite revisarlo en
+// https://www.openstreetmap.org/<osmType>/<id>). Los SLIM se muestran como defensorías.
+const fallbackPlaces = [
+  { osmType: 'node', id: 4932327826, type: 'tribunal', name: 'Tribunal Departamental de Justicia La Paz', lat: -16.4959, lon: -68.1354 },
+  { osmType: 'node', id: 5965089985, type: 'tribunal', name: 'Juzgados Públicos (calle Bolívar)', lat: -16.49409, lon: -68.13188 },
+  { osmType: 'way', id: 629619302, type: 'tribunal', name: 'Palacio de Justicia (El Alto)', lat: -16.51712, lon: -68.16616 },
+  { osmType: 'node', id: 2267683174, type: 'tribunal', name: 'Corte de Justicia (El Alto)', lat: -16.50364, lon: -68.16329 },
+  { osmType: 'way', id: 819665540, type: 'tribunal', name: 'Casa de la Justicia (El Alto)', lat: -16.5327, lon: -68.16358 },
+  { osmType: 'node', id: 4376094198, type: 'notaría', name: 'Notaría N° 54 de La Paz (av. Arce)', lat: -16.51411, lon: -68.12045 },
+  { osmType: 'node', id: 4010455822, type: 'notaría', name: 'Notaría N° 02 de El Alto (av. Juan Pablo II)', lat: -16.5029, lon: -68.16514 },
+  { osmType: 'node', id: 12747946776, type: 'defensoría', name: 'SLIM, Servicio Legal Integral Municipal (calle Melchor Jiménez)', lat: -16.49496, lon: -68.13988 },
+  { osmType: 'node', id: 12747946777, type: 'defensoría', name: 'SLIM, Servicio Legal Integral Municipal (av. Entre Ríos)', lat: -16.49763, lon: -68.14914 },
+  { osmType: 'node', id: 12747929431, type: 'defensoría', name: 'SLIM, Servicio Legal Integral Municipal (av. Josefa Mujía)', lat: -16.49971, lon: -68.10793 },
+  { osmType: 'node', id: 5415347021, type: 'defensoría', name: 'Defensoría del Pueblo (calle Colombia)', lat: -16.50264, lon: -68.1361 },
+]
+
+export function getFallbackPlaces(latitude, longitude) {
+  return fallbackPlaces
+    .map((place) => ({
+      ...place,
+      distance: getDistanceKm(latitude, longitude, place.lat, place.lon),
+    }))
+    .sort((first, second) => first.distance - second.distance)
 }
 
 export async function findNearbyLegalPlaces(latitude, longitude, signal) {
@@ -88,9 +117,9 @@ export async function findNearbyLegalPlaces(latitude, longitude, signal) {
       return {
         id: element.id,
         osmType: element.type,
-        name: tags.name || placeLabels[type],
+        // sin nombre en OpenStreetMap: la interfaz muestra el tipo de lugar traducido
+        name: tags.name || null,
         type,
-        label: placeLabels[type],
         lat,
         lon,
         distance: getDistanceKm(latitude, longitude, lat, lon),

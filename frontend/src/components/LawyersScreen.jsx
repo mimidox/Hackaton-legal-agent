@@ -1,32 +1,69 @@
-import { useState } from 'react'
-import { lawyers } from '../data/lawyers.js'
+import { useMemo, useState } from 'react'
+import { useI18n } from '../i18n.jsx'
+import { appointmentSpecialty, lawyerLanguages, lawyerSpecialty, lawyerTags, specialties } from '../data/lawyers.js'
+import { getRegistryRecord, verifyInRegistry } from '../data/sraRegistry.js'
+import { COMMISSION_RATE, formatAppointmentDate, formatBs, splitPayment, toLocalDateString } from '../utils/format.js'
+import FakeQR from './FakeQR.jsx'
+import Avatar from './Avatar.jsx'
+import VerifiedBadge from './VerifiedBadge.jsx'
 
+// label: clave de traducción
 const paymentMethods = [
-  { key: 'qr', label: 'QR de prueba', icon: '▦' },
-  { key: 'tarjeta', label: 'Tarjeta de prueba', icon: '💳' },
+  { key: 'qr', label: 'payment.method.qr', icon: '▦' },
+  { key: 'tarjeta', label: 'payment.method.tarjeta', icon: '💳' },
 ]
 
-function toLocalDateString(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+const commissionPercent = `${Math.round(COMMISSION_RATE * 100)} %`
 
-function formatAppointmentDate(value) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Intl.DateTimeFormat('es-BO', { dateStyle: 'long' }).format(
-    new Date(year, month - 1, day, 12),
+// Desglose del pago: el usuario paga solo el precio publicado.
+// La comisión sale de ese monto, no se suma al total.
+function PaymentBreakdown({ appointment }) {
+  const { t, locale } = useI18n()
+  return (
+    <dl className="payment-breakdown">
+      <div>
+        <dt>{t('receipt.price')}</dt>
+        <dd>{formatBs(appointment.price, locale)}</dd>
+      </div>
+      <div className="payment-breakdown-sub">
+        <dt>{t('receipt.commission', { percent: commissionPercent })}</dt>
+        <dd>− {formatBs(appointment.commission, locale)}</dd>
+      </div>
+      <div className="payment-breakdown-sub">
+        <dt>{t('receipt.lawyerReceives')}</dt>
+        <dd>{formatBs(appointment.lawyerReceives, locale)}</dd>
+      </div>
+      <div className="payment-breakdown-total">
+        <dt>{t('receipt.youPay')}</dt>
+        <dd>{formatBs(appointment.price, locale)}</dd>
+      </div>
+    </dl>
   )
 }
 
-function getPriceAmount(lawyer) {
-  return Number(lawyer.price.match(/\d+/)?.[0])
+const PRICE_MIN = 100
+const PRICE_MAX = 600 // en el máximo, el filtro no limita el precio
+
+function currentLocalTime() {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
-export default function LawyersScreen({ onSaveAppointment }) {
-  const [step, setStep] = useState('list')
-  const [selectedLawyer, setSelectedLawyer] = useState(null)
+export default function LawyersScreen({
+  lawyers,
+  onSaveAppointment,
+  initialArea = null,
+  initialLawyerId = null,
+}) {
+  const { t, tv, locale } = useI18n()
+  const initialLawyer = lawyers.find((l) => l.id === initialLawyerId) ?? null
+  const [step, setStep] = useState(initialLawyer ? 'profile' : 'list')
+  const [area, setArea] = useState(initialArea)
+  const [maxPrice, setMaxPrice] = useState(PRICE_MAX)
+  const [language, setLanguage] = useState('')
+  const [onlyFirstFree, setOnlyFirstFree] = useState(false)
+  const [selectedLawyer, setSelectedLawyer] = useState(initialLawyer)
+  const [recheck, setRecheck] = useState({ status: 'idle' })
   const [appointmentDate, setAppointmentDate] = useState(() => {
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
@@ -38,10 +75,37 @@ export default function LawyersScreen({ onSaveAppointment }) {
   const [confirmedAppointment, setConfirmedAppointment] = useState(null)
   const [error, setError] = useState('')
 
+  const visibleLawyers = useMemo(
+    () =>
+      lawyers.filter(
+        (l) =>
+          (!area || l.specialtyKeys.includes(area)) &&
+          (maxPrice >= PRICE_MAX || l.priceAmount <= maxPrice) &&
+          (!language || l.languages.includes(language)) &&
+          (!onlyFirstFree || l.firstFree),
+      ),
+    [lawyers, area, maxPrice, language, onlyFirstFree],
+  )
+  const hasFilters = Boolean(area || language || onlyFirstFree || maxPrice < PRICE_MAX)
+
+  function clearFilters() {
+    setArea(null)
+    setMaxPrice(PRICE_MAX)
+    setLanguage('')
+    setOnlyFirstFree(false)
+  }
+
   function openLawyer(lawyer) {
     setSelectedLawyer(lawyer)
+    setRecheck({ status: 'idle' })
     setError('')
     setStep('profile')
+  }
+
+  async function verifyAgain() {
+    setRecheck({ status: 'loading' })
+    const result = await verifyInRegistry({ matricula: selectedLawyer.matricula })
+    setRecheck({ status: result.ok ? 'ok' : 'fail', result })
   }
 
   function continueToPayment(event) {
@@ -49,26 +113,40 @@ export default function LawyersScreen({ onSaveAppointment }) {
     setError('')
 
     if (!appointmentDate || !appointmentTime) {
-      setError('Selecciona una fecha y una hora para continuar.')
+      setError(t('appointment.error.missing'))
       return
     }
 
-    const price = getPriceAmount(selectedLawyer)
+    const today = toLocalDateString(new Date())
+    if (appointmentDate < today) {
+      setError(t('appointment.error.pastDate'))
+      return
+    }
+    if (appointmentDate === today && appointmentTime <= currentLocalTime()) {
+      setError(t('appointment.error.pastTime', { time: currentLocalTime() }))
+      return
+    }
+
+    const price = selectedLawyer.priceAmount
     if (!Number.isFinite(price)) {
-      setError('No se pudo determinar el precio de esta consulta.')
+      setError(t('appointment.error.price'))
       return
     }
 
     const confirmationCode = `AL-${Date.now().toString(36).toUpperCase()}`
+    const { commission, lawyerReceives } = splitPayment(price)
     setPendingAppointment({
       id: confirmationCode,
       confirmationCode,
       lawyerId: selectedLawyer.id,
       lawyerName: selectedLawyer.name,
-      specialty: selectedLawyer.specialty,
+      // clave de traducción, o las áreas para los perfiles registrados (se arma al mostrar)
+      specialty: selectedLawyer.specialtyKey ?? `areas:${selectedLawyer.specialtyKeys.join(',')}`,
       appointmentDate,
       appointmentTime,
       price,
+      commission,
+      lawyerReceives,
       paymentMethod,
       createdAt: new Date().toISOString(),
     })
@@ -88,7 +166,7 @@ export default function LawyersScreen({ onSaveAppointment }) {
       setConfirmedAppointment(appointment)
       setStep('success')
     } catch (saveError) {
-      setError(`No se pudo guardar la cita: ${saveError.message}`)
+      setError(t('appointment.error.save', { message: saveError.message }))
     }
   }
 
@@ -104,31 +182,114 @@ export default function LawyersScreen({ onSaveAppointment }) {
     return (
       <section className="lawyers-screen">
         <div className="lawyers-heading">
-          <h2 className="lawyers-title">Encuentra tu abogado</h2>
-          <p>Revisa los perfiles y agenda una consulta.</p>
+          <h2 className="lawyers-title">{t('lawyers.heading')}</h2>
+          <p>{t('lawyers.headingNote')}</p>
         </div>
+
+        <div className="lawyer-filters">
+          <div className="filter-chips" role="group" aria-label={t('lawyers.filter.specialty')}>
+            <button
+              type="button"
+              className={`filter-chip${!area ? ' filter-chip-active' : ''}`}
+              aria-pressed={!area}
+              onClick={() => setArea(null)}
+            >
+              {t('specialty.all')}
+            </button>
+            {specialties.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`filter-chip${area === s.key ? ' filter-chip-active' : ''}`}
+                aria-pressed={area === s.key}
+                onClick={() => setArea(area === s.key ? null : s.key)}
+              >
+                {t(`specialty.${s.key}`)}
+              </button>
+            ))}
+          </div>
+
+          <label className="filter-price">
+            <span>
+              {t('lawyers.filter.maxPrice')} <strong>{maxPrice >= PRICE_MAX ? t('lawyers.filter.noLimit') : formatBs(maxPrice, locale)}</strong>
+            </span>
+            <input
+              type="range"
+              min={PRICE_MIN}
+              max={PRICE_MAX}
+              step={50}
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(Number(e.target.value))}
+            />
+          </label>
+
+          <div className="filter-row">
+            <select
+              className="filter-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              aria-label={t('lawyers.filter.language')}
+            >
+              <option value="">{t('lawyers.filter.anyLanguage')}</option>
+              {lawyerLanguages.map((lang) => (
+                <option key={lang} value={lang}>{t(`language.${lang}`)}</option>
+              ))}
+            </select>
+            <label className="filter-check">
+              <input
+                type="checkbox"
+                checked={onlyFirstFree}
+                onChange={(e) => setOnlyFirstFree(e.target.checked)}
+              />
+              {t('tag.firstFree')}
+            </label>
+          </div>
+
+          <div className="filter-summary">
+            <span>
+              {t('lawyers.results', { count: visibleLawyers.length })}
+            </span>
+            {hasFilters && (
+              <button type="button" className="filter-clear" onClick={clearFilters}>
+                {t('lawyers.clearFilters')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {visibleLawyers.length === 0 && (
+          <div className="lawyers-empty">
+            <p>{t('lawyers.empty')}</p>
+            <button type="button" className="filter-clear" onClick={clearFilters}>
+              {t('lawyers.clearFilters')}
+            </button>
+          </div>
+        )}
+
         <div className="lawyers-list">
-          {lawyers.map((lawyer) => (
+          {visibleLawyers.map((lawyer) => (
             <article className="lawyer-list-card" key={lawyer.id}>
-              <div className="lawyer-list-avatar" style={{ background: lawyer.gradient }}>
-                {lawyer.avatar}
-              </div>
+              <Avatar lawyer={lawyer} size={48} className="lawyer-list-avatar" />
               <div className="lawyer-list-info">
                 <div className="lawyer-list-name-row">
                   <h3>{lawyer.name}</h3>
-                  {lawyer.verifiedPublicRegistry && <span title="Perfil verificado">✓</span>}
+                  {lawyer.isNew && <span className="tag-new">{t('card.new')}</span>}
+                  {lawyer.matricula && (
+                    <span className="lawyer-list-verified" title={t('verified.tooltip')}>{t('verified.short')}</span>
+                  )}
                 </div>
-                <p>{lawyer.specialty}</p>
+                <p>{lawyerSpecialty(lawyer, t)}</p>
                 <div className="lawyer-list-meta">
-                  <span>{lawyer.price}</span>
-                  <span>⭐ {lawyer.rating}</span>
+                  <span>{t('card.perSession', { price: formatBs(lawyer.priceAmount, locale) })}</span>
+                  <span>{lawyer.rating > 0 ? `⭐ ${lawyer.rating}` : t('lawyers.noRatings')}</span>
+                  {lawyer.firstFree && <span>{t('lawyers.firstFreeShort')}</span>}
                 </div>
                 <button
                   className="lawyer-profile-button"
                   type="button"
                   onClick={() => openLawyer(lawyer)}
                 >
-                  Ver perfil
+                  {t('lawyers.viewProfile')}
                 </button>
               </div>
             </article>
@@ -148,30 +309,27 @@ export default function LawyersScreen({ onSaveAppointment }) {
           type="button"
           onClick={step === 'success' ? returnToLawyerList : () => setStep('profile')}
         >
-          {step === 'success' ? '← Ver abogados' : '← Volver al perfil'}
+          {step === 'success' ? t('lawyerProfile.back') : t('payment.backToProfile')}
         </button>
 
         {step === 'payment' ? (
           <>
             <div className="appointment-heading">
-              <span className="appointment-step">PAGO SIMULADO</span>
-              <h2>Pasarela de pago</h2>
-              <p>No se realizará ningún cobro real ni necesitas ingresar datos bancarios.</p>
+              <span className="appointment-step">{t('payment.step')}</span>
+              <h2>{t('payment.title')}</h2>
+              <p>{t('payment.note')}</p>
             </div>
 
             <div className="appointment-summary">
-              <p className="appointment-summary-title">Resumen de tu cita</p>
+              <p className="appointment-summary-title">{t('payment.summaryTitle')}</p>
               <strong>{appointment.lawyerName}</strong>
-              <span>{appointment.specialty}</span>
-              <span>{formatAppointmentDate(appointment.appointmentDate)} · {appointment.appointmentTime}</span>
-              <div className="appointment-total">
-                <span>Total simulado</span>
-                <strong>Bs. {appointment.price}</strong>
-              </div>
+              <span>{appointmentSpecialty(appointment.specialty, t, tv)}</span>
+              <span>{formatAppointmentDate(appointment.appointmentDate, locale)} · {appointment.appointmentTime}</span>
+              <PaymentBreakdown appointment={appointment} />
             </div>
 
             <fieldset className="payment-methods">
-              <legend>Método de pago (demostración)</legend>
+              <legend>{t('payment.methodsLegend')}</legend>
               {paymentMethods.map((method) => (
                 <label
                   className={`payment-method${paymentMethod === method.key ? ' payment-method-active' : ''}`}
@@ -185,32 +343,34 @@ export default function LawyersScreen({ onSaveAppointment }) {
                     onChange={() => setPaymentMethod(method.key)}
                   />
                   <span className="payment-method-icon">{method.icon}</span>
-                  <span>{method.label}</span>
+                  <span>{t(method.label)}</span>
                 </label>
               ))}
             </fieldset>
 
+            {paymentMethod === 'qr' && <FakeQR code={appointment.confirmationCode} />}
+            {paymentMethod === 'tarjeta' && (
+              <p className="payment-note">{t('payment.cardNote')}</p>
+            )}
+
             {error && <p className="appointment-error" role="alert">{error}</p>}
             <button className="appointment-primary-button" type="button" onClick={confirmPayment}>
-              Confirmar pago y guardar cita
+              {t('payment.confirm')}
             </button>
           </>
         ) : (
           <div className="appointment-success">
             <div className="appointment-success-icon" aria-hidden="true">✓</div>
-            <span className="appointment-step">SIMULACIÓN COMPLETADA</span>
-            <h2>¡Tu cita está guardada!</h2>
-            <p>
-              La cita con {appointment.lawyerName} se guardó en este dispositivo.
-              No se realizó ningún cobro.
-            </p>
+            <span className="appointment-step">{t('success.step')}</span>
+            <h2>{t('success.title')}</h2>
+            <p>{t('success.text', { lawyer: appointment.lawyerName })}</p>
             <div className="appointment-summary">
-              <strong>{formatAppointmentDate(appointment.appointmentDate)}</strong>
-              <span>{appointment.appointmentTime} · Bs. {appointment.price}</span>
-              <span>Código: {appointment.confirmationCode}</span>
+              <strong>{formatAppointmentDate(appointment.appointmentDate, locale)} · {appointment.appointmentTime}</strong>
+              <span>{t('success.code', { code: appointment.confirmationCode })}</span>
+              <PaymentBreakdown appointment={appointment} />
             </div>
             <button className="appointment-primary-button" type="button" onClick={returnToLawyerList}>
-              Volver a los abogados
+              {t('success.back')}
             </button>
           </div>
         )}
@@ -218,36 +378,97 @@ export default function LawyersScreen({ onSaveAppointment }) {
     )
   }
 
+  // Departamento y año se leen del registro simulado al abrir el perfil;
+  // "Volver a verificar" solo muestra la consulta en vivo.
+  const registry = (recheck.status === 'ok' ? recheck.result.registro : null)
+    ?? getRegistryRecord(selectedLawyer.matricula)
+  const departamento = registry?.departamento ?? selectedLawyer.departamento
+  const desde = registry?.desde
+
   return (
     <section className="appointment-screen">
       <button className="lawyer-back-button" type="button" onClick={returnToLawyerList}>
-        ← Ver abogados
+        {t('lawyerProfile.back')}
       </button>
 
       <div className="lawyer-profile-card">
-        <div className="lawyer-profile-avatar" style={{ background: selectedLawyer.gradient }}>
-          {selectedLawyer.avatar}
+        <Avatar lawyer={selectedLawyer} size={76} className="lawyer-profile-avatar" />
+        <div className="lawyer-profile-badges">
+          {selectedLawyer.matricula && <VerifiedBadge className="lawyer-verified" />}
+          {selectedLawyer.isNew && <span className="tag-new">{t('card.new')}</span>}
         </div>
-        {selectedLawyer.verifiedPublicRegistry && (
-          <span className="lawyer-verified">✓ Perfil verificado</span>
-        )}
         <h2>{selectedLawyer.name}</h2>
-        <p className="lawyer-profile-specialty">{selectedLawyer.specialty}</p>
-        <div className="lawyer-profile-stats">
-          <span>⭐ {selectedLawyer.rating}</span>
-          <span>{selectedLawyer.cases}</span>
-          <strong>{selectedLawyer.price}</strong>
+        <p className="lawyer-profile-specialty">{lawyerSpecialty(selectedLawyer, t)}</p>
+
+        <div className="lawyer-price-box">
+          <strong>{formatBs(selectedLawyer.priceAmount, locale)}</strong>
+          <span>{t('lawyerProfile.priceNote')}</span>
+          {selectedLawyer.firstFree && <span className="lawyer-price-free">{t('tag.firstFree')}</span>}
         </div>
+
+        <dl className="lawyer-registry">
+          <div>
+            <dt>{t('lawyerProfile.matricula')}</dt>
+            <dd>{selectedLawyer.matricula}</dd>
+          </div>
+          <div>
+            <dt>{t('lawyerProfile.status')}</dt>
+            <dd className="lawyer-registry-ok">{t('lawyerProfile.enabled')}</dd>
+          </div>
+          {departamento && (
+            <div>
+              <dt>{t('lawyerProfile.department')}</dt>
+              <dd>{departamento}</dd>
+            </div>
+          )}
+          {desde && (
+            <div>
+              <dt>{t('lawyerProfile.since')}</dt>
+              <dd>{desde}</dd>
+            </div>
+          )}
+        </dl>
+
+        <button
+          type="button"
+          className="lawyer-recheck-button"
+          onClick={verifyAgain}
+          disabled={recheck.status === 'loading'}
+        >
+          {recheck.status === 'loading' ? t('lawyerProfile.checking') : t('lawyerProfile.recheck')}
+        </button>
+        {recheck.status === 'ok' && (
+          <p className="lawyer-recheck lawyer-recheck-ok" role="status">
+            {t('lawyerProfile.recheckOk', { department: recheck.result.registro.departamento, since: recheck.result.registro.desde })}
+          </p>
+        )}
+        {recheck.status === 'fail' && (
+          <p className="lawyer-recheck lawyer-recheck-fail" role="alert">
+            ✗ {t(`registry.${recheck.result.motivo}`)}
+          </p>
+        )}
+
+        <div className="lawyer-profile-stats">
+          <span>{selectedLawyer.rating > 0 ? `⭐ ${selectedLawyer.rating}` : t('lawyers.noRatings')}</span>
+          <span>{t('lawyerProfile.cases', { count: selectedLawyer.casesCount })}</span>
+          <span>{t(`modality.${selectedLawyer.modality}`)}</span>
+        </div>
+        {selectedLawyer.description && (
+          <p className="lawyer-profile-description">{selectedLawyer.description}</p>
+        )}
         <div className="lawyer-profile-tags">
-          {selectedLawyer.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}
+          {selectedLawyer.languages.map((lang) => <span className="tag" key={lang}>{t(`language.${lang}`)}</span>)}
+          {lawyerTags(selectedLawyer)
+            .filter((tag) => !selectedLawyer.languages.some((lang) => tag === `language.${lang}`))
+            .map((tag) => <span className="tag" key={tag}>{t(tag)}</span>)}
         </div>
       </div>
 
       <form className="appointment-form" onSubmit={continueToPayment}>
-        <h3>Agenda tu cita</h3>
-        <p>El horario es una solicitud de cita para esta demostración.</p>
+        <h3>{t('appointment.title')}</h3>
+        <p>{t('appointment.note')}</p>
         <label>
-          Fecha
+          {t('appointment.date')}
           <input
             type="date"
             min={toLocalDateString(new Date())}
@@ -257,7 +478,7 @@ export default function LawyersScreen({ onSaveAppointment }) {
           />
         </label>
         <label>
-          Hora
+          {t('appointment.time')}
           <input
             type="time"
             value={appointmentTime}
@@ -267,7 +488,7 @@ export default function LawyersScreen({ onSaveAppointment }) {
         </label>
         {error && <p className="appointment-error" role="alert">{error}</p>}
         <button className="appointment-primary-button" type="submit">
-          Continuar al pago simulado
+          {t('appointment.continue')}
         </button>
       </form>
     </section>
