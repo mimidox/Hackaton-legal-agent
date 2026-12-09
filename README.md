@@ -178,3 +178,9 @@ políticas y límites de uso. La ubicación solo se pide al tocar "mi ubicación
   normas citadas se revisaron en lexivox.org, pero deben validarlas abogados antes de cualquier uso
   real.
 - Las traducciones al quechua y al aymara son preliminares y deben revisarlas hablantes nativos.
+
+## Anexos
+[Inicio de session](../../../Pictures/Screenshots)
+![abogado](<Captura de pantalla 2026-12-09 122038.png>)
+![usuario](<Captura de pantalla 2026-12-09 121955.png>)
+![extra](<Captura de pantalla 2026-12-09 121935.png>)
